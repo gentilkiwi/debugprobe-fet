@@ -2,6 +2,8 @@
 
 Firmware for the Raspberry Pi Debug Probe, Pico and Pico 2, combining CMSIS-DAP v2, the TI MSP-FET debug protocol, and a target UART/BSL bridge.
 
+See [USAGE.md](USAGE.md) for OpenOCD, MSPFlasher, UART/BSL and picotool commands, plus links to the OpenOCD proposals.
+
 Core 0 services USB; core 1 handles the target. PIO generates SWD, JTAG and SBW waveforms. Timing-critical routines run from SRAM, while the rest uses external flash. This is a Pico SDK application, without an RTOS.
 
 ## Supported boards
