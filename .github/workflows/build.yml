@@ -78,5 +78,4 @@ jobs:
             build/pico_sbw.bin
             build/pico_sbw.hex
             README.md
-            src/sbw/mspds/LICENSE
           if-no-files-found: error
