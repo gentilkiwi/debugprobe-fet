@@ -73,9 +73,8 @@ jobs:
           name: debug-probe-fet-${{ matrix.board }}-${{ matrix.platform }}
           compression-level: 9
           path: |
-            build/pico_sbw.uf2
-            build/pico_sbw.elf
-            build/pico_sbw.bin
-            build/pico_sbw.hex
-            README.md
+            build/*.uf2
+            build/*.elf
+            build/*.bin
+            build/*.hex
           if-no-files-found: error

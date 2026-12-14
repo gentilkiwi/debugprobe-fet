@@ -126,7 +126,7 @@ cmake --build build --parallel
 
 The SDK builds its native `pioasm` and `picotool` helpers as needed. The outputs are `build/pico_sbw.uf2`, `.elf`, `.bin` and `.hex`. There is one root CMake file, no firmware submodules and no bundled SDK.
 
-GitHub Actions runs the four configurations on pushes, pull requests and manual dispatch. It checks out the SDK into `build/sdk`, builds the firmware and prints its metadata with `picotool`. Each profile produces its own artifact containing the firmware outputs and this README. Local `build/` and `.vscode/` directories are ignored.
+GitHub Actions runs the four configurations on pushes, pull requests and manual dispatch. It checks out the SDK into `build/sdk`, builds the firmware and prints its metadata with `picotool`. Each profile produces its own artifact containing only the UF2, ELF, BIN and HEX firmware files at the archive root. Local `build/` and `.vscode/` directories are ignored.
 
 ## Install
 
