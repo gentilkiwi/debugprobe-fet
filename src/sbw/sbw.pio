@@ -1,0 +1,52 @@
+; Benjamin DELPY `gentilkiwi`
+; https://blog.gentilkiwi.com
+; benjamin@gentilkiwi.com
+; Licence : https://creativecommons.org/licenses/by/4.0/
+
+; Header: extra high ticks per slot (16 bits). Data: 1..8 cycles packed
+; LSB first, each TMS, late-TMS, TDI. OUT threshold = 3 * cycle count.
+; Three slots of 12 + high_wait ticks; TMS/TDI low = 4 ticks, TDO low = 5.
+; TDO capture is 4 ticks after falling, before the rising edge; guards remain 4/2.
+; Four additional high ticks per block (header and PUSH). RX shifts right.
+; Autopull/autopush MUST remain disabled. Both explicit stalls hold clock high.
+.program sbw_cycle
+.side_set 1
+.wrap_target
+    pull block          side 1
+    out y, 16           side 1
+    pull block          side 1
+cycle:
+    out pins, 1         side 1 [1]
+    nop                 side 0 [1]
+    out pins, 1         side 0 [1]
+    mov x, y            side 1 [2]
+delay_tms:
+    jmp x-- delay_tms    side 1
+    out pins, 1         side 1 [3]
+    nop                 side 0 [3]
+    mov x, y            side 1 [2]
+delay_tdi:
+    jmp x-- delay_tdi    side 1
+    set pindirs, 0      side 1 [3]
+    nop                 side 0 [3]
+    in pins, 1          side 0
+    mov x, y            side 1 [1]
+    set pindirs, 1      side 1
+delay_tdo:
+    jmp x-- delay_tdo    side 1
+    jmp !osre cycle      side 1
+    push block          side 1
+.wrap
+
+; Final SBW entry pulse: 1 us low at a 2 MHz SM clock, then wait high.
+; CPU observes IRQ 0, DISABLES this SM, and only then clears IRQ 0.
+.program sbw_entry_pulse
+.side_set 1
+    nop                 side 0 [1]
+    irq wait 0          side 1
+
+; TI RST-low four-wire entry keeps TEST low for 2 + 2 us, RST stays low.
+.program jtag_entry_pulse
+.side_set 1
+    nop                 side 0 [7]
+    irq wait 0          side 1

@@ -1,0 +1,8 @@
+/* Benjamin DELPY `gentilkiwi`
+   https://blog.gentilkiwi.com
+   benjamin@gentilkiwi.com
+   Licence : https://creativecommons.org/licenses/by/4.0/
+*/
+
+/* Keep SDK arithmetic and scan/UART memory routines in SRAM; newlib also uses libg.a. */
+*(EXCLUDE_FILE(*libgcc.a: *libm.a: *lib[cg].a:*memcpy* *lib[cg].a:*memset*) .text*)

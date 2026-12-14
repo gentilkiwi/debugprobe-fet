@@ -1,0 +1,33 @@
+; Benjamin DELPY `gentilkiwi`
+; https://blog.gentilkiwi.com
+; benjamin@gentilkiwi.com
+; Licence : https://creativecommons.org/licenses/by/4.0/
+
+; Header: count-1 (1..16 bits). Data: packed TDI/TMS pairs, LSB first.
+; Eight ticks per bit: four low, four high. Sample TDO late in high phase.
+; OUT routes TMS and SET routes TDI, so their GPIOs need not be adjacent.
+; Prefetch TDI internally: TMS setup is four ticks, TDI two on either branch.
+; The last unused prefetch is harmless: autopull is disabled and PULL resets OSR.
+; PULL preserves SWJ_Pins levels; normal FIFO stalls hold TCK high.
+.program jtag_cycle
+.side_set 1 opt
+.wrap_target
+public command:
+    pull block
+    out x, 5
+    pull block
+    out y, 1
+bit:
+    out pins, 1         side 0
+    jmp !y tdi_low      side 0
+    set pins, 1         side 0 [1]
+    jmp prefetch        side 1
+tdi_low:
+    set pins, 0         side 0 [1]
+    nop                 side 1
+prefetch:
+    out y, 1            side 1
+    in pins, 1          side 1
+    jmp x-- bit         side 1
+    push block          side 1
+.wrap

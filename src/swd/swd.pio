@@ -1,0 +1,31 @@
+; Benjamin DELPY `gentilkiwi`
+; https://blog.gentilkiwi.com
+; benjamin@gentilkiwi.com
+; Licence : https://creativecommons.org/licenses/by/4.0/
+
+; Header: count-1 (bits 0..4), write mode (bit 5), output-enable (bit 6).
+; Writes consume one data word; reads produce one RX word, no dummy TX data.
+; Four ticks per bit, two low/two high. Capture BEFORE the rising edge:
+; ADIv5 targets change their output on rising SWCLK, not on falling SWCLK.
+; Direction changes once per block after the previous complete bit.
+; PULL preserves SWJ_Pins levels; normal FIFO stalls hold SWCLK high.
+.program swd_bit
+.side_set 1 opt
+.wrap_target
+public command:
+    pull block
+    out x, 5
+    out y, 1
+    out pindirs, 1
+    jmp !y read_bit
+    pull block
+write_bit:
+    out pins, 1      side 0 [1]
+    jmp x-- write_bit side 1 [1]
+    jmp command
+read_bit:
+    nop              side 0
+    in pins, 1       side 0
+    jmp x-- read_bit side 1 [1]
+    push block       side 1
+.wrap

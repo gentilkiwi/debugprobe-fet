@@ -1,0 +1,82 @@
+name: Build
+
+on: [workflow_dispatch, push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.board }} / ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - board: debug_probe
+            platform: rp2040
+          - board: pico
+            platform: rp2040
+          - board: pico2
+            platform: rp2350-arm-s
+          - board: pico2
+            platform: rp2350-riscv
+            cmake_args: >-
+              -DPICO_GCC_TRIPLE=riscv64-unknown-elf
+              -DPICO_CLIB=picolibc
+              "-DPICO_RISCV_LANG_FLAGS_EXTRA=-idirafter /usr/lib/picolibc/riscv64-unknown-elf/include"
+              -DCMAKE_EXE_LINKER_FLAGS=--specs=picolibc.specs
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+
+      - name: Checkout Pico SDK
+        uses: actions/checkout@v7
+        with:
+          repository: raspberrypi/pico-sdk
+          ref: 2.3.1
+          path: build/sdk
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build python3
+
+      - name: Install Arm toolchain
+        if: matrix.platform != 'rp2350-riscv'
+        run: sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+
+      - name: Install RISC-V toolchain
+        if: matrix.platform == 'rp2350-riscv'
+        run: sudo apt-get install -y --no-install-recommends gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf libstdc++-riscv64-unknown-elf-picolibc
+
+      - name: Configure firmware
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPICO_BOARD=${{ matrix.board }} \
+            -DPICO_PLATFORM=${{ matrix.platform }} \
+            -DPICO_SDK_PATH="${{ github.workspace }}/build/sdk" \
+            ${{ matrix.cmake_args }}
+
+      - name: Build firmware
+        run: cmake --build build --parallel "$(nproc)"
+
+      - name: Firmware information
+        run: build/_deps/picotool/picotool info --all build/pico_sbw.elf -t elf
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: debug-probe-fet-${{ matrix.board }}-${{ matrix.platform }}
+          compression-level: 9
+          path: |
+            build/pico_sbw.uf2
+            build/pico_sbw.elf
+            build/pico_sbw.bin
+            build/pico_sbw.hex
+            README.md
+            src/sbw/mspds/LICENSE
+          if-no-files-found: error
